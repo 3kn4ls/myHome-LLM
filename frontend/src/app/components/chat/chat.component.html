@@ -1,0 +1,97 @@
+<div class="chat-container">
+  <!-- Header -->
+  <header class="chat-header">
+    <h1>LLM Chat with MCP</h1>
+    <div class="status-bar">
+      <span class="status-badge" [ngClass]="{
+        'status-ok': backendStatus === 'ok',
+        'status-error': backendStatus === 'error',
+        'status-unknown': backendStatus === 'unknown'
+      }">
+        Backend: {{ backendStatus }}
+      </span>
+      <span class="tools-count">{{ availableTools.length }} tools available</span>
+    </div>
+  </header>
+
+  <!-- Messages Area -->
+  <div class="messages-container">
+    <div class="messages-list">
+      <div *ngIf="messages.length === 0" class="welcome-message">
+        <h2>Welcome to LLM Chat!</h2>
+        <p>Start a conversation with the AI assistant. You can ask questions or request database operations.</p>
+        <div class="available-tools" *ngIf="availableTools.length > 0">
+          <h3>Available Tools:</h3>
+          <ul>
+            <li *ngFor="let tool of availableTools">
+              <strong>{{ tool.name }}</strong>: {{ tool.description }}
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div *ngFor="let message of messages" class="message" [ngClass]="'message-' + message.role">
+        <div class="message-header">
+          <span class="message-role">{{ message.role }}</span>
+          <span class="message-time">{{ formatTime(message.timestamp) }}</span>
+        </div>
+        <div class="message-content">
+          {{ message.content }}
+        </div>
+        <div *ngIf="message.tool_calls && message.tool_calls.length > 0" class="tool-calls">
+          <div *ngFor="let toolCall of message.tool_calls" class="tool-call">
+            <strong>Tool Called:</strong> {{ toolCall.tool }}
+            <div class="tool-result">
+              <pre>{{ toolCall.result | json }}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="isLoading" class="message message-assistant">
+        <div class="message-header">
+          <span class="message-role">assistant</span>
+        </div>
+        <div class="message-content loading">
+          <span class="loading-dots">Thinking...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input Area -->
+  <div class="input-container">
+    <div *ngIf="error" class="error-banner">
+      {{ error }}
+    </div>
+
+    <div class="settings-bar">
+      <label>
+        Max Tokens:
+        <input type="number" [(ngModel)]="maxTokens" min="1" max="2048" />
+      </label>
+      <label>
+        Temperature:
+        <input type="number" [(ngModel)]="temperature" min="0" max="2" step="0.1" />
+      </label>
+      <button class="btn-secondary" (click)="clearChat()">Clear Chat</button>
+    </div>
+
+    <div class="input-area">
+      <textarea
+        [(ngModel)]="currentPrompt"
+        (keypress)="onKeyPress($event)"
+        placeholder="Type your message... (Enter to send, Shift+Enter for new line)"
+        rows="3"
+        [disabled]="isLoading"
+      ></textarea>
+      <button
+        class="btn-primary"
+        (click)="sendMessage()"
+        [disabled]="isLoading || !currentPrompt.trim()"
+      >
+        {{ isLoading ? 'Sending...' : 'Send' }}
+      </button>
+    </div>
+  </div>
+</div>
